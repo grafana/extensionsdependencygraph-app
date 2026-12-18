@@ -157,6 +157,21 @@ function toUnixNano(ms: number): string {
   return (BigInt(Math.round(ms)) * 1_000_000n).toString();
 }
 
+// GITHUB_SHA is the temporary merge commit on pull_request events
+function headRevision(): string | undefined {
+  try {
+    const eventPath = process.env.GITHUB_EVENT_PATH;
+    if (eventPath) {
+      const event = JSON.parse(readFileSync(eventPath, 'utf8')) as { pull_request?: { head?: { sha?: unknown } } };
+      const sha = event.pull_request?.head?.sha;
+      if (typeof sha === 'string' && sha) {
+        return sha;
+      }
+    }
+  } catch {}
+  return process.env.GITHUB_SHA;
+}
+
 function describeError(error: unknown): string {
   if (error instanceof HttpStatusError) {
     return String(error.status);
@@ -279,7 +294,7 @@ export default class TestObservabilityReporter implements Reporter {
       'service.name': repository ? repository.split('/').pop() : basename(this.root),
       'vcs.repository.name': repository,
       'vcs.ref.head.name': env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME,
-      'vcs.ref.head.revision': env.GITHUB_SHA,
+      'vcs.ref.head.revision': headRevision(),
       'cicd.pipeline.run.id': env.GITHUB_RUN_ID,
       'cicd.pipeline.run.url.full':
         env.GITHUB_SERVER_URL && repository && env.GITHUB_RUN_ID

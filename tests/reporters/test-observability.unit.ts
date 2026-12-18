@@ -342,6 +342,41 @@ describe('test-observability reporter', () => {
     });
   });
 
+  test('uses the pull request head SHA instead of the merge commit SHA', async () => {
+    const root = newRoot({ 'event.json': JSON.stringify({ pull_request: { head: { sha: 'headsha1' } } }) });
+    const server = await newServer();
+    Object.assign(process.env, {
+      TESTOBS_TOKEN: TOKEN,
+      GITHUB_SHA: 'mergesha1',
+      GITHUB_EVENT_PATH: join(root, 'event.json'),
+    });
+
+    await runReporter(root, optionsFor(server), [{ test: makeTest(root), result: makeResult() }]);
+
+    const resource = attrsOf(payloadOf(server.requests[0]).resourceLogs[0].resource.attributes);
+    assert.equal(resource['vcs.ref.head.revision'], 'headsha1');
+  });
+
+  test('falls back to GITHUB_SHA when the event file is missing or has no pull request', async () => {
+    const root = newRoot({ 'event.json': JSON.stringify({ ref: 'refs/heads/main' }) });
+    const server = await newServer();
+    Object.assign(process.env, {
+      TESTOBS_TOKEN: TOKEN,
+      GITHUB_SHA: 'pushsha1',
+      GITHUB_EVENT_PATH: join(root, 'event.json'),
+    });
+
+    await runReporter(root, optionsFor(server), [{ test: makeTest(root), result: makeResult() }]);
+    process.env.GITHUB_EVENT_PATH = join(root, 'missing.json');
+    await runReporter(root, optionsFor(server), [{ test: makeTest(root), result: makeResult() }]);
+
+    for (const request of server.requests) {
+      const resource = attrsOf(payloadOf(request).resourceLogs[0].resource.attributes);
+      assert.equal(resource['vcs.ref.head.revision'], 'pushsha1');
+    }
+    assert.equal(server.requests.length, 2);
+  });
+
   test('sends records in batches', async () => {
     const root = newRoot();
     const server = await newServer();
