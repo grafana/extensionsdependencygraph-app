@@ -23,7 +23,13 @@ export default defineConfig<PluginOptions>({
   // retries: process.env.CI ? 2 : 0,
   retries: 2,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
+  reporter: [
+    ['html'],
+    [
+      './tests/reporters/test-observability.ts',
+      { endpoint: 'https://otlp-gateway-dev-us-east-0.grafana-dev.net/otlp', instanceId: '71159' },
+    ],
+  ],
   /* Timeout settings - increased for CI environments */
   timeout: process.env.CI ? 60000 : 30000, // 60s in CI, 30s locally
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
