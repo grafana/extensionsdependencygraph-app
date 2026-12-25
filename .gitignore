@@ -45,3 +45,6 @@ ci/
 
 .eslintcache
 *.zip
+
+# Local and CI credentials
+.env
