@@ -23,3 +23,5 @@ jobs:
       run-playwright: true
       upload-playwright-artifacts: true
       node-version: 24
+      playwright-secrets: |
+        TESTOBS_TOKEN=open/test-observability:write-token

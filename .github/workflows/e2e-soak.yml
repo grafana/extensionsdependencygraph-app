@@ -1,0 +1,26 @@
+name: E2E soak
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ci:
+    name: CI
+    uses: grafana/plugin-ci-workflows/.github/workflows/ci.yml@ci-cd-workflows/v13.0.2
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      run-playwright: true
+      run-playwright-with-limit: '2'
+      disable-gcs-upload: true
+      run-frontend-lint: false
+      run-frontend-typecheck: false
+      run-frontend-tests: false
+      run-trufflehog: false
+      run-plugin-validator: false
+      node-version: 24
+      playwright-secrets: |
+        TESTOBS_TOKEN=open/test-observability:write-token
